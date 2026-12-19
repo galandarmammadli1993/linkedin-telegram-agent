@@ -181,9 +181,18 @@ export default {
     return response("Method not allowed", 405);
   },
   async scheduled(controller, env) {
-    if (!env.CRON_SECRET) throw new Error("Missing CRON_SECRET");
-    const request = new Request("https://internal.invalid/api/telegram", { headers: {"X-Agent-Cron-Secret": env.CRON_SECRET} });
-    const result = await onRequestGet({request, env});
-    if (!result.ok) throw new Error("Scheduled preview failed: " + result.status);
+    await telegram(env, "setWebhook", {
+      url: "https://linkedin-telegram-agent.qelender-memmedli.workers.dev/api/telegram",
+      secret_token: env.WEBHOOK_SECRET,
+      allowed_updates: ["message"]
+    });
+    const st = await load(env);
+    if (!st) throw new Error("KV unavailable");
+    if (!st.auto) return;
+    const now = bakuNow();
+    if (![9,11,13,15,17,19].includes(now.hour) || st.lastSlot === now.slot) return;
+    st.lastSlot = now.slot;
+    await preview(env, st, "automatic");
+    await save(env, st);
   }
 };
