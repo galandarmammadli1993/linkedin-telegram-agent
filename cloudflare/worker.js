@@ -175,6 +175,13 @@ async function onRequestPost({request,env}){
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (path === "/admin/register" && request.method === "POST") {
+      if (!env.WEBHOOK_SECRET || request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) return response("Forbidden", 403);
+      try {
+        await telegram(env, "setWebhook", { url: "https://linkedin-telegram-agent.qelender-memmedli.workers.dev/api/telegram", secret_token: env.WEBHOOK_SECRET, allowed_updates: ["message"] });
+        return response("Webhook registered");
+      } catch (err) { console.error("Registration failed", String(err)); return response("Registration failed", 502); }
+    }
     if (path !== "/api/telegram" && path !== "/") return response("Not found", 404);
     if (request.method === "GET") return onRequestGet({request, env});
     if (request.method === "POST" && path === "/api/telegram") return onRequestPost({request, env});
