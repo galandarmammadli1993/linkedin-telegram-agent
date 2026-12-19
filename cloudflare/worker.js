@@ -186,8 +186,10 @@ export default {
       secret_token: env.WEBHOOK_SECRET,
       allowed_updates: ["message"]
     });
+    console.log("Telegram webhook registration completed");
     const st = await load(env);
     if (!st) throw new Error("KV unavailable");
+    console.log("KV state loaded");
     if (!st.auto) return;
     const now = bakuNow();
     if (![9,11,13,15,17,19].includes(now.hour) || st.lastSlot === now.slot) return;
